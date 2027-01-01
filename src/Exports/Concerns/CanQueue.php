@@ -3,6 +3,8 @@
 namespace pxlrbt\FilamentExcel\Exports\Concerns;
 
 use AnourValar\EloquentSerialize\Facades\EloquentSerializeFacade;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use pxlrbt\FilamentExcel\Dev\FindClosures;
 
 trait CanQueue
@@ -63,7 +65,14 @@ trait CanQueue
         }
 
         $this->livewire = null;
-        $this->query = EloquentSerializeFacade::serialize($this->query());
+        $query = $this->query();
+
+        // The serializer keeps the selected columns but not the callbacks that set them.
+        $builder = $query instanceof Relation ? $query->getQuery() : $query;
+        $base = $builder instanceof Builder ? $builder->getQuery() : $builder;
+        $base->applyBeforeQueryCallbacks();
+
+        $this->query = EloquentSerializeFacade::serialize($query);
 
         // Debug Closured
         // $closures = (new FindClosures)($this);
